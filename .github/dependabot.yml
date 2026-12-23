@@ -32,8 +32,8 @@ updates:
       - dependency-name: 'Umbraco.Cms*'
       - dependency-name: 'Microsoft.AspNetCore.*'
         update-types: ['version-update:semver-major']
+      # Decides which EF Core the package needs, so it only moves with the oldest supported Umbraco.
       - dependency-name: 'Microsoft.EntityFrameworkCore.*'
-        update-types: ['version-update:semver-major']
       # Generates the migrations, so it stays on the major of EF Core itself.
       - dependency-name: 'dotnet-ef'
         update-types: ['version-update:semver-major']
@@ -87,8 +87,8 @@ updates:
       - dependency-name: 'Umbraco.Cms*'
       - dependency-name: 'Microsoft.AspNetCore.*'
         update-types: ['version-update:semver-major']
+      # Decides which EF Core the package needs, so it only moves with the oldest supported Umbraco.
       - dependency-name: 'Microsoft.EntityFrameworkCore.*'
-        update-types: ['version-update:semver-major']
       # Generates the migrations, so it stays on the major of EF Core itself.
       - dependency-name: 'dotnet-ef'
         update-types: ['version-update:semver-major']

@@ -32,7 +32,7 @@ dotnet add package Our.Umbraco.MailQueue --version "17.*"
 | Umbraco | .NET | Package | Branch |
 | --- | --- | --- | --- |
 | 19 | 11 | 19.x | [`main`](https://github.com/SteveVaneeckhout/Our.Umbraco.MailQueue/tree/main) |
-| 17 LTS (17.7 or later) | 10 | 17.x | [`v17/main`](https://github.com/SteveVaneeckhout/Our.Umbraco.MailQueue/tree/v17/main) |
+| 17 LTS (17.9 or later) | 10 | 17.x | [`v17/main`](https://github.com/SteveVaneeckhout/Our.Umbraco.MailQueue/tree/v17/main) |
 
 SQL Server and SQLite are supported. The two tables are created when the site starts. The package uses
 Entity Framework Core only, so it is ready for Umbraco 21, which removes NPoco.

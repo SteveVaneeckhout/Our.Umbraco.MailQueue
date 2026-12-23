@@ -32,7 +32,11 @@
     -->
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
 
-    <!-- Only for `dotnet ef migrations add`. Never becomes a dependency of the package. -->
+    <!--
+      Only for `dotnet ef migrations add`, and never a dependency of the package. But it does decide which
+      EF Core this is compiled against, and a site with an older one cannot load the package. So this is
+      the version that Umbraco 19.0.0, the oldest one supported above, comes with.
+    -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all" />
   </ItemGroup>
 
