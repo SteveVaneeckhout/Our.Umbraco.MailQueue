@@ -219,6 +219,36 @@ public class QueueTests
         Assert.AreEqual(count, Subjects().Distinct().Count());
     }
 
+    /// <summary>
+    ///     On SQL Server, looking for the next email and deleting a sent one can deadlock, and then the
+    ///     server ends one of the two. That must not reach the worker or the dashboard.
+    /// </summary>
+    [TestMethod]
+    public async Task Working_on_many_emails_at_once_never_fails_on_a_deadlock()
+    {
+        const int count = 200;
+        _site.Smtp.Stop();
+        _site.Services.GetRequiredService<QueuePause>().ServerUnreachable();
+        for (int i = 0; i < count; i++)
+        {
+            await _site.Store.AddAsync(NewEmail($"email {i}"));
+        }
+
+        int claimed = 0;
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(async () =>
+        {
+            while (await _site.Store.ClaimNextDueAsync() is { } email)
+            {
+                Interlocked.Increment(ref claimed);
+                await _site.Store.GetCountsAsync();
+                await _site.Store.MarkSentAsync(email, keepHistory: false);
+            }
+        })));
+
+        Assert.AreEqual(count, claimed);
+        await WaitForTotalAsync(0);
+    }
+
     [TestMethod]
     public async Task An_attempt_that_lost_its_lease_cannot_record_a_result()
     {
