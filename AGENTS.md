@@ -107,7 +107,7 @@ The emails contain password reset links, so this is the part that must not break
 
 - The root namespace shadows the global `Umbraco`. Inside it, `Umbraco.Cms.Core.Constants` does not
   compile. Use `using UmbConstants = Umbraco.Cms.Core.Constants;`.
-- `CanSendRequiredEmail` must not check the mail server. Umbraco refuses a password reset when it
+- `IsEmailAvailableAsync` must not check the mail server. Umbraco refuses a password reset when it
   returns false, so during an outage the email would never reach the queue.
 - `ScopeContext` actions run after an NPoco scope has closed its transaction, but *before* an EF Core
   scope has. `AfterScope` therefore starts its work separately.

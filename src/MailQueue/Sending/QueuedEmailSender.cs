@@ -154,10 +154,16 @@ public sealed class QueuedEmailSender : IEmailSender
         SendAsync(message, emailType, enableNotification, null);
 
     /// <inheritdoc />
+    public bool CanSendRequiredEmail() => IsEmailConfigured();
+
+    /// <inheritdoc />
+    public bool IsEmailConfigured() => _original.IsEmailConfigured();
+
+    /// <inheritdoc />
     /// <remarks>
     ///     Deliberately does not ask whether the mail server can be reached. Umbraco refuses a password
-    ///     reset when this is false, and an unreachable server is exactly what the queue is for. Umbraco
-    ///     17.9 added <c>IsEmailConfigured</c> and <c>IsEmailAvailableAsync</c>, which end up here too.
+    ///     reset when this is false, and an unreachable server is exactly what the queue is for.
     /// </remarks>
-    public bool CanSendRequiredEmail() => _original.IsEmailConfigured();
+    public Task<bool> IsEmailAvailableAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(IsEmailConfigured());
 }

@@ -21,17 +21,21 @@
 
   <!-- Per-project - with versions -->
   <ItemGroup>
-    <PackageReference Include="Umbraco.Cms.Api.Common" Version="[17.7.0,18.0.0)" />
-    <PackageReference Include="Umbraco.Cms.Api.Management" Version="[17.7.0,18.0.0)" />
-    <PackageReference Include="Umbraco.Cms.Persistence.EFCore" Version="[17.7.0,18.0.0)" />
-    <PackageReference Include="Umbraco.Cms.Web.Common" Version="[17.7.0,18.0.0)" />
+    <PackageReference Include="Umbraco.Cms.Api.Common" Version="[17.9.0,18.0.0)" />
+    <PackageReference Include="Umbraco.Cms.Api.Management" Version="[17.9.0,18.0.0)" />
+    <PackageReference Include="Umbraco.Cms.Persistence.EFCore" Version="[17.9.0,18.0.0)" />
+    <PackageReference Include="Umbraco.Cms.Web.Common" Version="[17.9.0,18.0.0)" />
 
     <!--
       Umbraco 17 generates OpenAPI with Swashbuckle. That comes in through Umbraco, and is not
       referenced here, because this package depends on nothing outside Microsoft and Umbraco.
     -->
 
-    <!-- Only for `dotnet ef migrations add`. Never becomes a dependency of the package. -->
+    <!--
+      Only for `dotnet ef migrations add`, and never a dependency of the package. But it does decide which
+      EF Core this is compiled against, and a site with an older one cannot load the package. So this is
+      the version that Umbraco 17.9.0, the oldest one supported above, comes with.
+    -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" PrivateAssets="all" />
   </ItemGroup>
 

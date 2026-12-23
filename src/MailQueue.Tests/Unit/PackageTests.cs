@@ -9,6 +9,22 @@ namespace Our.Umbraco.MailQueue.Tests.Unit;
 [TestClass]
 public class PackageTests
 {
+    /// <summary>
+    ///     A site with an older EF Core than this cannot load the package, and NuGet does not warn about it.
+    ///     Only raise this together with the oldest supported Umbraco version, to what that one comes with.
+    /// </summary>
+    [TestMethod]
+    public void The_package_is_compiled_against_the_EF_Core_of_the_oldest_supported_Umbraco()
+    {
+        Version[] versions = typeof(MailQueueComposer).Assembly.GetReferencedAssemblies()
+            .Where(reference => reference.Name!.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal))
+            .Select(reference => reference.Version!)
+            .Distinct()
+            .ToArray();
+
+        CollectionAssert.AreEqual(new[] { new Version("10.0.14.0") }, versions);
+    }
+
     /// <summary>Umbraco 21 removes NPoco. The package must not need it.</summary>
     [TestMethod]
     public void The_package_does_not_use_npoco() => Assert.IsFalse(

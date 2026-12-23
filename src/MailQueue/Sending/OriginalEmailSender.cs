@@ -35,13 +35,13 @@ public sealed class OriginalEmailSender
     public bool IsEmailConfigured()
     {
         using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
-        return Resolve(scope).CanSendRequiredEmail();
+        return Resolve(scope).IsEmailConfigured();
     }
 
     /// <summary>Whether sending an email with this flag would do anything at all.</summary>
     /// <remarks>
     ///     Umbraco's sender returns normally when it has nowhere to send to, and the queue would then
-    ///     report an email as sent that went nowhere. <see cref="IEmailSender.CanSendRequiredEmail" /> alone
+    ///     report an email as sent that went nowhere. <see cref="IEmailSender.IsEmailConfigured" /> alone
     ///     does not tell: it is also true when only a <c>SendEmailNotification</c> handler exists, which
     ///     never sees an email that was sent without <paramref name="enableNotification" />.
     /// </remarks>
@@ -56,7 +56,7 @@ public sealed class OriginalEmailSender
             return settings.IsSmtpServerConfigured || settings.IsPickupDirectoryLocationConfigured;
         }
 
-        return sender.CanSendRequiredEmail();
+        return sender.IsEmailConfigured();
     }
 
     private static IEmailSender Resolve(AsyncServiceScope scope) =>
