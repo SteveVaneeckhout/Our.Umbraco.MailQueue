@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Umbraco.Cms.Persistence.EFCore.Scoping;
 
@@ -18,6 +19,8 @@ public sealed class EmailStore : IEmailStore
     ///     It only runs out when a server died halfway, and then another one takes over.
     /// </summary>
     internal static readonly TimeSpan LeaseDuration = TimeSpan.FromMinutes(15);
+
+    private const int MaxAttempts = 10;
 
     private readonly IEFCoreScopeProvider<MailQueueDbContext> _scopeProvider;
     private readonly TimeProvider _timeProvider;
@@ -283,11 +286,31 @@ public sealed class EmailStore : IEmailStore
                 .FirstOrDefaultAsync(email => email.LeaseId == leaseId);
     });
 
+    /// <summary>
+    ///     Runs the action in a transaction of its own. When SQL Server ends that because of a deadlock, it
+    ///     has changed nothing, so it simply runs again. With several workers, deadlocks do happen: one reads
+    ///     an index and then the row, while another deletes the row and then its place in the index.
+    /// </summary>
     private async Task<T> ExecuteAsync<T>(Func<MailQueueDbContext, Task<T>> action)
     {
-        using var scope = _scopeProvider.CreateScope();
-        T result = await scope.ExecuteWithContextAsync(action);
-        scope.Complete();
-        return result;
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                using var scope = _scopeProvider.CreateScope();
+                T result = await scope.ExecuteWithContextAsync(action);
+                scope.Complete();
+                return result;
+            }
+            catch (Exception exception) when (attempt < MaxAttempts && IsDeadlock(exception))
+            {
+                // Not all at the same moment again.
+                await Task.Delay(Random.Shared.Next(10, 50) * attempt);
+            }
+        }
     }
+
+    /// <summary>EF Core wraps the exception when it was saving changes.</summary>
+    private static bool IsDeadlock(Exception? exception) =>
+        exception is not null && (exception is SqlException { Number: 1205 } || IsDeadlock(exception.InnerException));
 }

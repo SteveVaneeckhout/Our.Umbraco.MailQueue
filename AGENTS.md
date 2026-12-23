@@ -90,6 +90,8 @@ The emails contain password reset links, so this is the part that must not break
   writes an audit entry. When anything else writes in between, on SQLite, the request hangs and
   fails: after 30 seconds on Umbraco 19, after minutes on 17. Umbraco without this package does it too, and more often. It shows on the first reset after a
   start, so it can also hit a browser test.
+- On SQL Server, two workers can deadlock. `EmailStore.ExecuteAsync` runs the transaction again, so an action
+  in there must not have side effects outside the database.
 - Dates are UTC `DateTime`. SQLite cannot sort or compare a `DateTimeOffset`.
 - SQL Server and SQLite each have a context with its own migrations. After changing the model, stop the
   site, build, and run in `src/MailQueue`:
