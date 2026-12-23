@@ -55,7 +55,7 @@ public class MailQueueComposer : IComposer
         builder.Services.AddSingleton<MailQueueState>();
         builder.Services.AddSingleton<WorkSignal>();
         builder.Services.AddSingleton<QueuePause>();
-        builder.Services.AddSingleton<AfterCommit>();
+        builder.Services.AddSingleton<AfterScope>();
         builder.Services.AddSingleton<DeliveryFailureClassifier>();
         builder.Services.AddSingleton<EmailDeliveryService>();
         builder.Services.AddHostedService<MailQueueWorker>();

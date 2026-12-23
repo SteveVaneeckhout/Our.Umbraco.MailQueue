@@ -19,12 +19,22 @@ namespace Our.Umbraco.MailQueue.Sending;
 ///         <b>The email is never stored inside the caller's database scope.</b> Umbraco sends a password
 ///         reset inside a scope that has read but not written, and on SQLite such a scope often cannot
 ///         write anymore, see <see cref="EmailStore" />. On SQL Server, a failure would undo the caller's
-///         own work. So the email waits in memory until that scope is committed.
+///         own work. So the email waits in memory until that scope has ended.
+///     </para>
+///     <para>
+///         It is then stored however the scope ended. Umbraco itself does not look at the outcome either,
+///         and a password reset whose scope failed afterwards would otherwise be lost.
 ///     </para>
 /// </remarks>
 public sealed class QueuedEmailSender : IEmailSender
 {
-    private readonly AfterCommit _afterCommit;
+    /// <summary>
+    ///     How long an email waits for the caller's scope. On SQLite, Umbraco's password reset can hang for
+    ///     minutes after it has sent its email, and until it is stored, the email only exists in memory.
+    /// </summary>
+    internal static readonly TimeSpan MaxScopeWait = TimeSpan.FromSeconds(5);
+
+    private readonly AfterScope _afterScope;
     private readonly ILogger<QueuedEmailSender> _logger;
     private readonly IOptionsMonitor<MailQueueOptions> _options;
     private readonly OriginalEmailSender _original;
@@ -39,7 +49,7 @@ public sealed class QueuedEmailSender : IEmailSender
         IEmailStore store,
         MailQueueState state,
         WorkSignal signal,
-        AfterCommit afterCommit,
+        AfterScope afterScope,
         ICoreScopeProvider scopeProvider,
         IOptionsMonitor<MailQueueOptions> options,
         TimeProvider timeProvider,
@@ -49,7 +59,7 @@ public sealed class QueuedEmailSender : IEmailSender
         _store = store;
         _state = state;
         _signal = signal;
-        _afterCommit = afterCommit;
+        _afterScope = afterScope;
         _scopeProvider = scopeProvider;
         _options = options;
         _timeProvider = timeProvider;
@@ -88,19 +98,30 @@ public sealed class QueuedEmailSender : IEmailSender
             return;
         }
 
-        callersContext.Enlist($"MailQueue.{Guid.NewGuid()}", isCommitted =>
+        var scopeEnded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        callersContext.Enlist($"MailQueue.{Guid.NewGuid()}", _ => scopeEnded.TrySetResult());
+        _afterScope.Run(() => StoreAfterAsync(scopeEnded.Task, email, expires));
+    }
+
+    private async Task StoreAfterAsync(Task scopeEnded, StoredEmail email, TimeSpan? expires)
+    {
+        if (await Task.WhenAny(scopeEnded, Task.Delay(MaxScopeWait, _timeProvider)) != scopeEnded)
         {
-            if (isCommitted)
+            try
             {
-                _afterCommit.Run(() => StoreAsync(email, expires));
+                await _store.AddAsync(email);
+                _signal.Set();
+                return;
             }
-            else
+            catch (Exception exception)
             {
-                _logger.LogWarning(
-                    "An email of type {EmailType} is not sent, because the database scope it was sent in was rolled back.",
-                    emailType);
+                // Most likely SQLite, and the scope has the database locked. That ends when the scope does.
+                _logger.LogDebug(exception, "An email could not be stored while the scope it was sent in is open.");
+                await scopeEnded;
             }
-        });
+        }
+
+        await StoreAsync(email, expires);
     }
 
     private async Task StoreAsync(StoredEmail email, TimeSpan? expires)

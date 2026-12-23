@@ -84,7 +84,12 @@ The emails contain password reset links, so this is the part that must not break
   anymore once another connection has written. It hangs for 30 seconds and fails with "database is
   locked".
 - **Never store an email in the caller's scope**, for the same reason: Umbraco sends a password reset in
-  a scope that has already read. `QueuedEmailSender` waits for the scope to commit.
+  a scope that has already read. `QueuedEmailSender` waits for the scope to end, but no
+  longer than 5 seconds, and stores the email whatever the outcome.
+- **Umbraco's own password reset breaks the rule above**: it reads the user, sends the email, and then
+  writes an audit entry. When anything else writes in between, on SQLite, the request hangs and
+  fails: after 30 seconds on Umbraco 19, after minutes on 17. Umbraco without this package does it too, and more often. It shows on the first reset after a
+  start, so it can also hit a browser test.
 - Dates are UTC `DateTime`. SQLite cannot sort or compare a `DateTimeOffset`.
 - SQL Server and SQLite each have a context with its own migrations. After changing the model, stop the
   site, build, and run in `src/MailQueue`:
@@ -104,7 +109,7 @@ The emails contain password reset links, so this is the part that must not break
 - `IsEmailAvailableAsync` must not check the mail server. Umbraco refuses a password reset when it
   returns false, so during an outage the email would never reach the queue.
 - `ScopeContext` actions run after an NPoco scope has closed its transaction, but *before* an EF Core
-  scope has. `AfterCommit` therefore starts its work separately.
+  scope has. `AfterScope` therefore starts its work separately.
 - In configuration, `null` for a `bool` binds to `false`, not to the property's default.
 
 ## Dependencies
