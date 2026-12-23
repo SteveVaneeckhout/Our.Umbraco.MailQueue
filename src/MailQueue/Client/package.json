@@ -1,0 +1,20 @@
+{
+  "name": "mail-queue",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "watch": "node scripts/check-lang.mjs && tsc && vite build --watch",
+    "build": "node scripts/check-lang.mjs && tsc && vite build",
+    "generate-client": "node scripts/generate-openapi.js https://localhost:44366/umbraco/openapi/mailqueue.json"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "^0.99.0",
+    "@umbraco-cms/backoffice": "^19.0.0",
+    "chalk": "^6.0.1",
+    "cross-env": "^10.1.0",
+    "node-fetch": "^3.3.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2"
+  }
+}

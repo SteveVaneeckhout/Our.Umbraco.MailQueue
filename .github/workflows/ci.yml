@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    # main follows the latest Umbraco; each v<major>/main branch is a supported LTS line.
+    branches: [main, 'v*/main']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer push to the same branch makes this run pointless.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          # Exists for the length of this job, and only inside it.
+          MSSQL_SA_PASSWORD: Ci-only-Passw0rd
+        ports: ['1433:1433']
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Ci-only-Passw0rd -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 12
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/MailQueue/Client/package-lock.json
+
+      # Build the client explicitly. The csproj has a target that does this, but only when the
+      # bundle is missing - it would silently reuse a stale wwwroot, which is exactly how source
+      # maps once ended up inside a release package.
+      - name: Build the backoffice client
+        working-directory: src/MailQueue/Client
+        run: |
+          npm ci
+          npm run build
+
+      - name: Restore
+        run: dotnet restore Our.Umbraco.MailQueue.slnx
+
+      - name: Check formatting
+        run: dotnet format Our.Umbraco.MailQueue.slnx --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build Our.Umbraco.MailQueue.slnx -c Release --no-restore -p:BuildClient=false
+
+      # Runs on Microsoft.Testing.Platform - see global.json.
+      - name: Test on SQLite
+        run: dotnet test --solution Our.Umbraco.MailQueue.slnx -c Release --no-build -p:BuildClient=false
+
+      - name: Test on SQL Server
+        env:
+          MAILQUEUE_TEST_DATABASE: sqlserver
+          MAILQUEUE_TEST_SQLSERVER: Server=localhost;User Id=sa;Password=Ci-only-Passw0rd;TrustServerCertificate=true
+        run: dotnet test --solution Our.Umbraco.MailQueue.slnx -c Release --no-build -p:BuildClient=false
+
+      - name: Pack
+        run: dotnet pack src/MailQueue/MailQueue.csproj -c Release --no-build -p:BuildClient=false -o artifacts
+
+      # Both of these have regressed silently once already: a stray edit dropped IncludeSymbols so
+      # no .snupkg was produced, and a stale wwwroot put source maps inside the package. Neither
+      # fails a build, so assert them here instead.
+      - name: Check the package
+        run: |
+          shopt -s nullglob
+          packages=(artifacts/*.nupkg)
+          symbols=(artifacts/*.snupkg)
+          [ ${#packages[@]} -eq 1 ] || { echo "expected exactly one .nupkg file, found ${#packages[@]}"; exit 1; }
+          [ ${#symbols[@]} -eq 1 ] || { echo "expected a .snupkg beside it - have symbols regressed?"; exit 1; }
+          contents=$(unzip -Z1 "${packages[0]}")
+          echo "$contents"
+          check() { echo "$contents" | grep -q "$1" || { echo "missing from the package: $1"; exit 1; }; }
+          check "lib/net11.0/Our.Umbraco.MailQueue.dll"
+          check "lib/net11.0/Our.Umbraco.MailQueue.xml"
+          check "^icon.png$"
+          check "^README.md$"
+          check "App_Plugins/MailQueue/umbraco-package.json"
+          check "App_Plugins/MailQueue/mail-queue.js"
+          if echo "$contents" | grep -q '\.js\.map$'; then
+            echo "source maps leaked into the package"; exit 1
+          fi
+
+      # So a package can be downloaded and inspected without publishing anything.
+      - name: Upload the package
+        uses: actions/upload-artifact@v7
+        with:
+          name: Our.Umbraco.MailQueue-nupkg
+          path: artifacts/*
+          if-no-files-found: error

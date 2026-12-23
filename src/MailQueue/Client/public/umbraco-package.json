@@ -1,0 +1,14 @@
+{
+  "id": "MailQueue",
+  "name": "MailQueue",
+  "version": "19.0.0",
+  "allowTelemetry": true,
+  "extensions": [
+    {
+      "name": "Mail Queue Bundle",
+      "alias": "MailQueue.Bundle",
+      "type": "bundle",
+      "js": "/App_Plugins/MailQueue/mail-queue.js"
+    }
+  ]
+}

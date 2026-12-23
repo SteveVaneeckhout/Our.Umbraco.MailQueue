@@ -1,0 +1,72 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>Our.Umbraco.MailQueue</PackageId>
+    <AssemblyName>Our.Umbraco.MailQueue</AssemblyName>
+    <RootNamespace>Our.Umbraco.MailQueue</RootNamespace>
+    <Product>Mail Queue for Umbraco</Product>
+    <Title>Mail Queue for Umbraco</Title>
+    <Description>Never lose an email because the mail server was down. Every email Umbraco sends is stored in the database first, sent in the background, and retried until the mail server accepts it. Administrators see the queue in the backoffice, can retry or delete emails, and can optionally keep a history of sent emails for troubleshooting.</Description>
+    <PackageTags>umbraco umbraco-marketplace umbraco-package umbraco-19 backoffice dashboard email mail smtp queue retry outbox history</PackageTags>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- Per-project - with versions -->
+  <ItemGroup>
+    <PackageReference Include="Umbraco.Cms.Api.Common" Version="[19.0.0,20.0.0)" />
+    <PackageReference Include="Umbraco.Cms.Api.Management" Version="[19.0.0,20.0.0)" />
+    <PackageReference Include="Umbraco.Cms.Persistence.EFCore" Version="[19.0.0,20.0.0)" />
+    <PackageReference Include="Umbraco.Cms.Web.Common" Version="[19.0.0,20.0.0)" />
+
+    <!--
+      A direct reference, although it also arrives through Umbraco: this project uses its types
+      directly, and a version that differs from the host's makes custom OpenAPI documents disappear.
+    -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+
+    <!-- Only for `dotnet ef migrations add`. Never becomes a dependency of the package. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Don't include the client folder as part of packaging nuget build -->
+    <Content Remove="Client\**" />
+
+    <!-- However make the Umbraco-package.json included for dotnet pack or nuget package and visible to the solution -->
+    <None Include="Client\public\umbraco-package.json" Pack="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="wwwroot\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Our.Umbraco.MailQueue.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\docs\img\icon.png" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <!--
+    wwwroot/ is Vite output and is not committed, so a fresh clone would otherwise build a backend
+    with no dashboard. Build the client once if the bundle is missing; day-to-day you use
+    `npm run watch` in Client/, and this target then stays out of the way.
+    Set -p:BuildClient=false to skip it entirely (e.g. on a build agent that builds the client itself).
+  -->
+  <Target Name="BuildMailQueueClient" BeforeTargets="BeforeBuild" Condition="'$(BuildClient)' != 'false' AND !Exists('$(MSBuildProjectDirectory)\wwwroot\App_Plugins\MailQueue\mail-queue.js')">
+    <Message Text="Mail Queue client bundle not found - building it with npm." Importance="high" />
+    <Exec Command="npm ci" WorkingDirectory="$(MSBuildProjectDirectory)\Client" Condition="!Exists('$(MSBuildProjectDirectory)\Client\node_modules')" />
+    <Exec Command="npm run build" WorkingDirectory="$(MSBuildProjectDirectory)\Client" />
+  </Target>
+
+</Project>

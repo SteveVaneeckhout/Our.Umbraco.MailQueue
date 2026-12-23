@@ -1,0 +1,105 @@
+version: 2
+
+# Dependabot only reads this file from the default branch, so v17/main is configured here too.
+#
+# The site (src/Cms) takes every Umbraco update. The package's own Umbraco.Cms.* ranges are its floor:
+# raising one forces every site to upgrade and gains nothing, so that is never proposed. Majors of what
+# follows the target framework only move with a port.
+
+updates:
+  - package-ecosystem: nuget
+    directories: ['/src/Cms', '/src/MailQueue.Tests']
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    ignore:
+      # Dependabot follows project references into the package, so its rules apply here too.
+      - dependency-name: 'Umbraco.Cms.*'
+      - dependency-name: 'Microsoft.AspNetCore.*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'Microsoft.EntityFrameworkCore.*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: nuget
+    directory: /src/MailQueue
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: 'Umbraco.Cms*'
+      - dependency-name: 'Microsoft.AspNetCore.*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'Microsoft.EntityFrameworkCore.*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: npm
+    directory: /src/MailQueue/Client
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      umbraco-backoffice:
+        patterns:
+          - '@umbraco-cms/*'
+    ignore:
+      # TypeScript 7 has no JavaScript API, and @hey-api/openapi-ts needs that to generate the client.
+      - dependency-name: 'typescript'
+        versions: ['>=7']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+
+  # Umbraco 17 LTS.
+  - package-ecosystem: nuget
+    directories: ['/src/Cms', '/src/MailQueue.Tests']
+    target-branch: v17/main
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    ignore:
+      # Dependabot follows project references into the package, so its rules apply here too.
+      - dependency-name: 'Umbraco.Cms.*'
+      - dependency-name: 'Microsoft.AspNetCore.*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'Microsoft.EntityFrameworkCore.*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'Umbraco.Cms'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: nuget
+    directory: /src/MailQueue
+    target-branch: v17/main
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: 'Umbraco.Cms*'
+      - dependency-name: 'Microsoft.AspNetCore.*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'Microsoft.EntityFrameworkCore.*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: npm
+    directory: /src/MailQueue/Client
+    target-branch: v17/main
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      umbraco-backoffice:
+        patterns:
+          - '@umbraco-cms/*'
+    ignore:
+      # TypeScript 7 has no JavaScript API, and @hey-api/openapi-ts needs that to generate the client.
+      - dependency-name: 'typescript'
+        versions: ['>=7']
+      - dependency-name: '@umbraco-cms/*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: v17/main
+    schedule:
+      interval: monthly

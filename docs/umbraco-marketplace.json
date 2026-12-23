@@ -1,0 +1,35 @@
+{
+  "$schema": "https://marketplace.umbraco.com/umbraco-marketplace-schema.json",
+  "Title": "Mail Queue for Umbraco",
+  "Description": "Never lose an email because the mail server was down. Every email Umbraco sends is stored in the database first and retried until the mail server accepts it. Administrators get a dashboard with the queue and, if you want one, a history of sent emails.",
+  "Category": "Developer Tools",
+  "PackageType": "Package",
+  "Tags": [
+    "email",
+    "smtp",
+    "queue",
+    "retry",
+    "mail",
+    "history",
+    "dashboard"
+  ],
+  "DocumentationUrl": "https://github.com/SteveVaneeckhout/Our.Umbraco.MailQueue#readme",
+  "IssueTrackerUrl": "https://github.com/SteveVaneeckhout/Our.Umbraco.MailQueue/issues",
+  "LicenseTypes": [
+    "Free"
+  ],
+  "Screenshots": [
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/SteveVaneeckhout/Our.Umbraco.MailQueue/main/docs/img/dashboard.png"
+    }
+  ],
+  "AuthorDetails": {
+    "Name": "Steve Vaneeckhout",
+    "Url": "https://github.com/SteveVaneeckhout"
+  },
+  "PackagesByAuthor": [
+    "Our.Umbraco.ContentDashboard",
+    "Our.Umbraco.ErrorDashboard",
+    "Our.Umbraco.TrueCopy"
+  ]
+}

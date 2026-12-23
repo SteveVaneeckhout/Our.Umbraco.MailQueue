@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/Cms/Cms.csproj" />
+  <Project Path="src/MailQueue/MailQueue.csproj" />
+  <Project Path="src/MailQueue.Tests/MailQueue.Tests.csproj" />
+</Solution>

@@ -1,0 +1,132 @@
+name: Release
+
+# Publishing is driven by a GitHub Release: create one whose tag is the version (v1.0.0, or
+# v1.0.0-rc.1 marked as a pre-release) and this pushes that version to NuGet.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to pack, without a leading v (dry run only)'
+        required: true
+        default: '1.0.0-dev'
+
+permissions:
+  contents: read
+  id-token: write   # required for the OIDC exchange with NuGet trusted publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          # Exists for the length of this job, and only inside it.
+          MSSQL_SA_PASSWORD: Ci-only-Passw0rd
+        ports: ['1433:1433']
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Ci-only-Passw0rd -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 12
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/MailQueue/Client/package-lock.json
+
+      # The tag is the single source of truth for the version. Strip the leading v.
+      - name: Work out the version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            VERSION="${{ github.event.release.tag_name }}"
+            VERSION="${VERSION#v}"
+          else
+            VERSION="${{ github.event.inputs.version }}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Packing $VERSION"
+
+      - name: Build the backoffice client
+        working-directory: src/MailQueue/Client
+        run: |
+          npm ci
+          npm run build
+
+      - name: Restore
+        run: dotnet restore Our.Umbraco.MailQueue.slnx
+
+      - name: Build
+        run: dotnet build Our.Umbraco.MailQueue.slnx -c Release --no-restore -p:BuildClient=false
+
+      # Runs on Microsoft.Testing.Platform - see global.json.
+      - name: Test on SQLite
+        run: dotnet test --solution Our.Umbraco.MailQueue.slnx -c Release --no-build -p:BuildClient=false
+
+      - name: Test on SQL Server
+        env:
+          MAILQUEUE_TEST_DATABASE: sqlserver
+          MAILQUEUE_TEST_SQLSERVER: Server=localhost;User Id=sa;Password=Ci-only-Passw0rd;TrustServerCertificate=true
+        run: dotnet test --solution Our.Umbraco.MailQueue.slnx -c Release --no-build -p:BuildClient=false
+
+      - name: Pack
+        run: >
+          dotnet pack src/MailQueue/MailQueue.csproj -c Release --no-build -p:BuildClient=false
+          -p:Version=${{ steps.version.outputs.version }} -o artifacts
+
+      # The same assertions ci.yml makes, and they matter more here: this is the last point at
+      # which a bad package can still be stopped. A push to NuGet cannot be taken back.
+      - name: Check the package
+        run: |
+          shopt -s nullglob
+          packages=(artifacts/*.nupkg)
+          symbols=(artifacts/*.snupkg)
+          [ ${#packages[@]} -eq 1 ] || { echo "expected exactly one .nupkg file, found ${#packages[@]}"; exit 1; }
+          [ ${#symbols[@]} -eq 1 ] || { echo "expected a .snupkg beside it - have symbols regressed?"; exit 1; }
+          [ "${packages[0]}" = "artifacts/Our.Umbraco.MailQueue.${{ steps.version.outputs.version }}.nupkg" ] || { echo "wrong id or version"; ls artifacts; exit 1; }
+          contents=$(unzip -Z1 "${packages[0]}")
+          echo "$contents"
+          check() { echo "$contents" | grep -q "$1" || { echo "missing from the package: $1"; exit 1; }; }
+          check "lib/net11.0/Our.Umbraco.MailQueue.dll"
+          check "lib/net11.0/Our.Umbraco.MailQueue.xml"
+          check "^icon.png$"
+          check "^README.md$"
+          check "App_Plugins/MailQueue/umbraco-package.json"
+          check "App_Plugins/MailQueue/mail-queue.js"
+          if echo "$contents" | grep -q '\.js\.map$'; then
+            echo "source maps leaked into the package"; exit 1
+          fi
+
+      - name: Upload the package
+        uses: actions/upload-artifact@v7
+        with:
+          name: Our.Umbraco.MailQueue-${{ steps.version.outputs.version }}
+          path: artifacts/*
+          if-no-files-found: error
+
+      # Exchanges this job's OIDC token for a short-lived NuGet API key. It lasts an hour and is
+      # single-use, so it is requested immediately before the push, never earlier.
+      - name: NuGet login
+        if: github.event_name == 'release'
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push to NuGet
+        if: github.event_name == 'release'
+        run: >
+          dotnet nuget push "artifacts/*.nupkg"
+          --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate

@@ -1,0 +1,5 @@
+# GitHub Pages serves this folder (Settings -> Pages -> main /docs). It also serves
+# umbraco-marketplace.json, which the Umbraco Marketplace reads from the package project URL.
+title: Mail Queue for Umbraco
+description: Your mail server was down for an hour. Nobody lost an email.
+theme: jekyll-theme-cayman

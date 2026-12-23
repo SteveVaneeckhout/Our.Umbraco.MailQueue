@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Our.Umbraco.MailQueue.Tests</AssemblyName>
+    <RootNamespace>Our.Umbraco.MailQueue.Tests</RootNamespace>
+    <EnableMSTestRunner>true</EnableMSTestRunner>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- MSTest and Mvc.Testing are both Microsoft's own, like everything else this solution uses. -->
+    <PackageReference Include="MSTest" Version="4.5.3" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MailQueue\MailQueue.csproj" />
+    <!-- The real host: the authorization tests are only worth something against Umbraco's own pipeline. -->
+    <ProjectReference Include="..\Cms\Cms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The same fake mail server that scripts/fake-smtp.cs runs by hand. -->
+    <Compile Include="..\..\scripts\FakeSmtpServer.cs" Link="FakeSmtpServer.cs" />
+  </ItemGroup>
+
+</Project>
