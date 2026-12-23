@@ -32,7 +32,7 @@
     -->
 
     <!-- Only for `dotnet ef migrations add`. Never becomes a dependency of the package. -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
