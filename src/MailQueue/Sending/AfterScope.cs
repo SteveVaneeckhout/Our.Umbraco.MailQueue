@@ -4,12 +4,12 @@ using Microsoft.Extensions.Logging;
 namespace Our.Umbraco.MailQueue.Sending;
 
 /// <summary>Runs work that had to wait for somebody else's database scope to end.</summary>
-public sealed class AfterCommit
+public sealed class AfterScope
 {
-    private readonly ILogger<AfterCommit> _logger;
+    private readonly ILogger<AfterScope> _logger;
     private readonly ConcurrentDictionary<Task, byte> _running = new();
 
-    public AfterCommit(ILogger<AfterCommit> logger) => _logger = logger;
+    public AfterScope(ILogger<AfterScope> logger) => _logger = logger;
 
     /// <summary>
     ///     Starts the work without anything ambient, so it cannot end up in a scope of the caller after

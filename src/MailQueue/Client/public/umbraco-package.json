@@ -1,7 +1,7 @@
 {
   "id": "MailQueue",
   "name": "MailQueue",
-  "version": "19.0.0",
+  "version": "17.0.0",
   "allowTelemetry": true,
   "extensions": [
     {

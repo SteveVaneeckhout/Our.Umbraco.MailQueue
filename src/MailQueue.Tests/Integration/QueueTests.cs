@@ -237,23 +237,23 @@ public class QueueTests
     }
 
     [TestMethod]
-    public async Task An_email_sent_inside_a_scope_leaves_when_the_scope_commits()
+    public async Task An_email_sent_inside_a_scope_leaves_when_the_scope_ends()
     {
         using (ICoreScope scope = ScopeProvider.CreateCoreScope())
         {
             WriteSomething();
             await SendAsync("committed");
             await Task.Delay(300);
-            Assert.AreEqual(0, _site.Smtp.Received.Count, "Sent before the scope was committed.");
+            Assert.AreEqual(0, _site.Smtp.Received.Count, "Sent before the scope had ended.");
             scope.Complete();
         }
 
-        // Well inside the worker's 30 second poll, so this also proves that committing wakes it.
+        // Well inside the worker's 30 second poll, so this also proves that storing it wakes the worker.
         await WaitForDeliveriesAsync(1);
     }
 
     [TestMethod]
-    public async Task An_email_sent_inside_a_scope_is_not_sent_when_the_scope_rolls_back()
+    public async Task An_email_sent_inside_a_scope_is_also_sent_when_the_scope_rolls_back()
     {
         using (ScopeProvider.CreateCoreScope())
         {
@@ -261,10 +261,8 @@ public class QueueTests
             await SendAsync("rolled back");
         }
 
-        await SendAsync("afterwards");
         await WaitForDeliveriesAsync(1);
-        await WaitForTotalAsync(0);
-        CollectionAssert.AreEqual(new[] { "afterwards" }, Subjects());
+        CollectionAssert.AreEqual(new[] { "rolled back" }, Subjects());
     }
 
     /// <summary>
@@ -292,6 +290,36 @@ public class QueueTests
         await WaitForDeliveriesAsync(2);
         CollectionAssert.AreEquivalent(new[] { "already waiting", "password reset" }, Subjects());
         Assert.IsTrue(watch.Elapsed < TimeSpan.FromSeconds(10), $"Took {watch.Elapsed}.");
+    }
+
+    /// <summary>Umbraco's password reset can hang for minutes in a scope that has already sent its email.</summary>
+    [TestMethod]
+    public async Task An_email_does_not_wait_forever_for_a_scope_that_stays_open()
+    {
+        using ICoreScope scope = ScopeProvider.CreateCoreScope();
+        _site.Services.GetRequiredService<IKeyValueService>().GetValue("MailQueueTests");
+        await SendAsync("scope still open");
+
+        await WaitForDeliveriesAsync(1);
+        scope.Complete();
+    }
+
+    /// <summary>On SQLite the email cannot be stored before this scope ends. On SQL Server it can.</summary>
+    [TestMethod]
+    public async Task An_email_from_a_scope_that_writes_for_a_long_time_is_sent_once()
+    {
+        using (ICoreScope scope = ScopeProvider.CreateCoreScope())
+        {
+            WriteSomething();
+            await SendAsync("long scope");
+            await Task.Delay(QueuedEmailSender.MaxScopeWait + TimeSpan.FromSeconds(2));
+            scope.Complete();
+        }
+
+        await WaitForDeliveriesAsync(1);
+        await WaitForTotalAsync(0);
+        await Task.Delay(500);
+        CollectionAssert.AreEqual(new[] { "long scope" }, Subjects());
     }
 
     [TestMethod]

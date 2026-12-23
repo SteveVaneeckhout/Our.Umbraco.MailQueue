@@ -36,7 +36,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '11.0.x'
+          dotnet-version: '10.0.x'
 
       - uses: actions/setup-node@v7
         with:
@@ -97,8 +97,8 @@ jobs:
           contents=$(unzip -Z1 "${packages[0]}")
           echo "$contents"
           check() { echo "$contents" | grep -q "$1" || { echo "missing from the package: $1"; exit 1; }; }
-          check "lib/net11.0/Our.Umbraco.MailQueue.dll"
-          check "lib/net11.0/Our.Umbraco.MailQueue.xml"
+          check "lib/net10.0/Our.Umbraco.MailQueue.dll"
+          check "lib/net10.0/Our.Umbraco.MailQueue.xml"
           check "^icon.png$"
           check "^README.md$"
           check "App_Plugins/MailQueue/umbraco-package.json"

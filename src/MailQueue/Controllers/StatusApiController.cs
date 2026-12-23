@@ -53,7 +53,7 @@ public class StatusApiController : MailQueueApiControllerBase
             Expired = counts.Expired,
             SentRetentionDays = options.SentRetention is null ? null : options.SentRetentionDays,
             IsQueueing = options.Enabled && _state.IsReady,
-            IsEmailConfigured = _emailSender.IsEmailConfigured(),
+            IsEmailConfigured = _emailSender.CanSendRequiredEmail(),
             IsBypassed = _emailSender is not QueuedEmailSender,
             PausedUntilUtc = _pause.UntilUtc,
         });

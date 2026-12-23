@@ -17,7 +17,7 @@ public class ApiTests
     public async Task InitializeAsync()
     {
         _site = await TestSite.GetCleanAsync();
-        _client = await Callers.CreateClientAsync(_site, Caller.AdministratorWithCookie);
+        _client = await Callers.CreateClientAsync(_site, Caller.AdministratorWithToken);
     }
 
     [TestCleanup]

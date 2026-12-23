@@ -16,17 +16,17 @@ export type EmailListItemResponseModel = {
     to: Array<string>;
     subject: string;
     createdUtc: string;
-    nextAttemptUtc?: null | string;
-    sentUtc?: null | string;
+    nextAttemptUtc?: string | null;
+    sentUtc?: string | null;
     attempts: number;
-    lastError?: null | string;
+    lastError?: string | null;
 };
 
 export type EmailResponseModel = {
     id: number;
     state: EmailState;
     emailType: string;
-    from?: null | string;
+    from?: string | null;
     to: Array<string>;
     cc: Array<string>;
     bcc: Array<string>;
@@ -35,12 +35,12 @@ export type EmailResponseModel = {
     body: string;
     isBodyHtml: boolean;
     createdUtc: string;
-    expiresUtc?: null | string;
-    nextAttemptUtc?: null | string;
-    lastAttemptUtc?: null | string;
-    sentUtc?: null | string;
+    expiresUtc?: string | null;
+    nextAttemptUtc?: string | null;
+    lastAttemptUtc?: string | null;
+    sentUtc?: string | null;
     attempts: number;
-    lastError?: null | string;
+    lastError?: string | null;
     attachments: Array<EmailAttachmentResponseModel>;
 };
 
@@ -52,11 +52,12 @@ export type PagedEmailListItemResponseModel = {
 };
 
 export type ProblemDetails = {
-    type?: null | string;
-    title?: null | string;
-    status?: null | number;
-    detail?: null | string;
-    instance?: null | string;
+    type?: string | null;
+    title?: string | null;
+    status?: number | null;
+    detail?: string | null;
+    instance?: string | null;
+    [key: string]: unknown;
 };
 
 export type QueueStatusResponseModel = {
@@ -65,11 +66,11 @@ export type QueueStatusResponseModel = {
     sent: number;
     failed: number;
     expired: number;
-    sentRetentionDays?: null | number;
+    sentRetentionDays?: number | null;
     isQueueing: boolean;
     isEmailConfigured: boolean;
     isBypassed: boolean;
-    pausedUntilUtc?: null | string;
+    pausedUntilUtc?: string | null;
 };
 
 export type GetEmailsData = {

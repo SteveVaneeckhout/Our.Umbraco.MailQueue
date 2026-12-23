@@ -17,7 +17,7 @@ public sealed class MailQueueWorker : BackgroundService
 
     private static readonly TimeSpan MinimumWait = TimeSpan.FromMilliseconds(100);
 
-    private readonly AfterCommit _afterCommit;
+    private readonly AfterScope _afterScope;
     private readonly EmailDeliveryService _delivery;
     private readonly ILogger<MailQueueWorker> _logger;
     private readonly QueuePause _pause;
@@ -32,7 +32,7 @@ public sealed class MailQueueWorker : BackgroundService
         QueuePause pause,
         MailQueueState state,
         WorkSignal signal,
-        AfterCommit afterCommit,
+        AfterScope afterScope,
         TimeProvider timeProvider,
         ILogger<MailQueueWorker> logger)
     {
@@ -41,7 +41,7 @@ public sealed class MailQueueWorker : BackgroundService
         _pause = pause;
         _state = state;
         _signal = signal;
-        _afterCommit = afterCommit;
+        _afterScope = afterScope;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -49,7 +49,7 @@ public sealed class MailQueueWorker : BackgroundService
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         await base.StopAsync(cancellationToken);
-        await _afterCommit.WhenDoneAsync(cancellationToken);
+        await _afterScope.WhenDoneAsync(cancellationToken);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

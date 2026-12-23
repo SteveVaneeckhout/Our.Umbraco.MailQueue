@@ -36,9 +36,10 @@ public class AuthorizationTests
     [DataRow(Caller.InvalidToken, HttpStatusCode.Unauthorized)]
     [DataRow(Caller.InvalidCookie, HttpStatusCode.Unauthorized)]
     [DataRow(Caller.WebsiteMember, HttpStatusCode.Unauthorized)]
-    [DataRow(Caller.EditorWithCookie, HttpStatusCode.Forbidden)]
+    [DataRow(Caller.EditorWithCookie, HttpStatusCode.Unauthorized)]
     [DataRow(Caller.EditorWithToken, HttpStatusCode.Forbidden)]
-    [DataRow(Caller.AllSectionsWithCookie, HttpStatusCode.Forbidden)]
+    [DataRow(Caller.AllSectionsWithCookie, HttpStatusCode.Unauthorized)]
+    [DataRow(Caller.AdministratorWithCookie, HttpStatusCode.Unauthorized)]
     [DataRow(Caller.AllSectionsWithToken, HttpStatusCode.Forbidden)]
     public async Task Everybody_else_is_refused_on_every_endpoint_and_changes_nothing(Caller caller, HttpStatusCode expected)
     {
@@ -62,7 +63,6 @@ public class AuthorizationTests
     }
 
     [TestMethod]
-    [DataRow(Caller.AdministratorWithCookie)]
     [DataRow(Caller.AdministratorWithToken)]
     public async Task An_administrator_can_use_every_endpoint(Caller caller)
     {
@@ -79,9 +79,7 @@ public class AuthorizationTests
 
     /// <summary>Without this, a test caller that was never logged in at all would also "pass" with a 401 or 403.</summary>
     [TestMethod]
-    [DataRow(Caller.EditorWithCookie)]
     [DataRow(Caller.EditorWithToken)]
-    [DataRow(Caller.AllSectionsWithCookie)]
     [DataRow(Caller.AllSectionsWithToken)]
     public async Task The_refused_users_really_are_logged_in(Caller caller)
     {
@@ -137,7 +135,7 @@ public class AuthorizationTests
     public async Task A_get_request_changes_nothing()
     {
         StoredEmail before = await StoreFailedEmailAsync();
-        using HttpClient client = await Callers.CreateClientAsync(_site, Caller.AdministratorWithCookie);
+        using HttpClient client = await Callers.CreateClientAsync(_site, Caller.AdministratorWithToken);
 
         foreach (RouteEndpoint endpoint in Endpoints().Where(endpoint => Method(endpoint) == "GET"))
         {

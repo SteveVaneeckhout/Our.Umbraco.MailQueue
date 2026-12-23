@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
@@ -13,7 +13,7 @@
     <Product>Mail Queue for Umbraco</Product>
     <Title>Mail Queue for Umbraco</Title>
     <Description>Never lose an email because the mail server was down. Every email Umbraco sends is stored in the database first, sent in the background, and retried until the mail server accepts it. Administrators see the queue in the backoffice, can retry or delete emails, and can optionally keep a history of sent emails for troubleshooting.</Description>
-    <PackageTags>umbraco umbraco-marketplace umbraco-package umbraco-19 backoffice dashboard email mail smtp queue retry outbox history</PackageTags>
+    <PackageTags>umbraco umbraco-marketplace umbraco-package umbraco-17 backoffice dashboard email mail smtp queue retry outbox history</PackageTags>
     <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -21,19 +21,18 @@
 
   <!-- Per-project - with versions -->
   <ItemGroup>
-    <PackageReference Include="Umbraco.Cms.Api.Common" Version="[19.0.0,20.0.0)" />
-    <PackageReference Include="Umbraco.Cms.Api.Management" Version="[19.0.0,20.0.0)" />
-    <PackageReference Include="Umbraco.Cms.Persistence.EFCore" Version="[19.0.0,20.0.0)" />
-    <PackageReference Include="Umbraco.Cms.Web.Common" Version="[19.0.0,20.0.0)" />
+    <PackageReference Include="Umbraco.Cms.Api.Common" Version="[17.7.0,18.0.0)" />
+    <PackageReference Include="Umbraco.Cms.Api.Management" Version="[17.7.0,18.0.0)" />
+    <PackageReference Include="Umbraco.Cms.Persistence.EFCore" Version="[17.7.0,18.0.0)" />
+    <PackageReference Include="Umbraco.Cms.Web.Common" Version="[17.7.0,18.0.0)" />
 
     <!--
-      A direct reference, although it also arrives through Umbraco: this project uses its types
-      directly, and a version that differs from the host's makes custom OpenAPI documents disappear.
+      Umbraco 17 generates OpenAPI with Swashbuckle. That comes in through Umbraco, and is not
+      referenced here, because this package depends on nothing outside Microsoft and Umbraco.
     -->
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
 
     <!-- Only for `dotnet ef migrations add`. Never becomes a dependency of the package. -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

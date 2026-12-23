@@ -1,11 +1,17 @@
+using Asp.Versioning;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using Microsoft.OpenApi;
 using Our.Umbraco.MailQueue.Configuration;
 using Our.Umbraco.MailQueue.Delivery;
 using Our.Umbraco.MailQueue.Jobs;
 using Our.Umbraco.MailQueue.Persistence;
 using Our.Umbraco.MailQueue.Sending;
+using Swashbuckle.AspNetCore.SwaggerGen;
 using Umbraco.Cms.Api.Common.OpenApi;
 using Umbraco.Cms.Api.Management.OpenApi;
 using Umbraco.Cms.Core.Composing;
@@ -13,7 +19,6 @@ using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Mail;
 using Umbraco.Cms.Core.Notifications;
 using Umbraco.Extensions;
-using UmbConstants = Umbraco.Cms.Core.Constants;
 
 namespace Our.Umbraco.MailQueue.Composers;
 
@@ -55,7 +60,7 @@ public class MailQueueComposer : IComposer
         builder.Services.AddSingleton<MailQueueState>();
         builder.Services.AddSingleton<WorkSignal>();
         builder.Services.AddSingleton<QueuePause>();
-        builder.Services.AddSingleton<AfterCommit>();
+        builder.Services.AddSingleton<AfterScope>();
         builder.Services.AddSingleton<DeliveryFailureClassifier>();
         builder.Services.AddSingleton<EmailDeliveryService>();
         builder.Services.AddHostedService<MailQueueWorker>();
@@ -82,17 +87,55 @@ public class MailQueueComposer : IComposer
         services.AddUnique<IEmailSender, QueuedEmailSender>();
     }
 
-    private static void RegisterOpenApiDocument(IUmbracoBuilder builder) =>
-        builder.AddBackOfficeOpenApiDocument(
-            Constants.ApiName,
-            document => document
-                .WithTitle("Mail Queue Backoffice API")
-                .WithBackOfficeAuthentication()
-                .WithJsonOptions(UmbConstants.JsonOptionsNames.BackOffice)
-                .ConfigureOpenApiOptions(options =>
-                    options.AddDocumentTransformer((doc, _, _) =>
-                    {
-                        doc.Info.Version = "1.0";
-                        return Task.CompletedTask;
-                    })));
+    /// <summary>
+    ///     Umbraco 17 generates OpenAPI with Swashbuckle. The document is at
+    ///     <c>/umbraco/swagger/mailqueue/swagger.json</c>.
+    /// </summary>
+    private static void RegisterOpenApiDocument(IUmbracoBuilder builder)
+    {
+        builder.Services.AddSingleton<IOperationIdHandler, MailQueueOperationIdHandler>();
+        builder.Services.Configure<SwaggerGenOptions>(options =>
+        {
+            options.SwaggerDoc(
+                Constants.ApiName,
+                new OpenApiInfo { Title = "Mail Queue Backoffice API", Version = "1.0" });
+            options.OperationFilter<MailQueueOperationSecurityFilter>();
+        });
+    }
+
+    /// <summary>Marks every operation of this package as requiring backoffice authentication.</summary>
+    public class MailQueueOperationSecurityFilter : BackOfficeSecurityRequirementsOperationFilterBase
+    {
+        protected override string ApiName => Constants.ApiName;
+    }
+
+    /// <summary>
+    ///     Names an operation after its method and route, such as <c>GetEmailsById</c>. The Umbraco 19 line
+    ///     gets the same names from its own generator, so the TypeScript client is the same on both.
+    /// </summary>
+    public class MailQueueOperationIdHandler : OperationIdHandler
+    {
+        public MailQueueOperationIdHandler(IOptions<ApiVersioningOptions> apiVersioningOptions)
+            : base(apiVersioningOptions)
+        {
+        }
+
+        public override string Handle(ApiDescription apiDescription)
+        {
+            // umbraco/mailqueue/api/v1/emails/{id}/retry: everything after the version.
+            IEnumerable<string> words = apiDescription.RelativePath!
+                .Split('/', StringSplitOptions.RemoveEmptyEntries)
+                .Skip(4)
+                .Select(segment => segment.StartsWith('{') ? "By" + ToPascalCase(segment.Trim('{', '}')) : ToPascalCase(segment));
+
+            return ToPascalCase(apiDescription.HttpMethod!.ToLowerInvariant()) + string.Concat(words);
+        }
+
+        protected override bool CanHandle(
+            ApiDescription apiDescription,
+            ControllerActionDescriptor controllerActionDescriptor)
+            => controllerActionDescriptor.ControllerTypeInfo.Assembly == typeof(MailQueueComposer).Assembly;
+
+        private static string ToPascalCase(string word) => char.ToUpperInvariant(word[0]) + word[1..];
+    }
 }

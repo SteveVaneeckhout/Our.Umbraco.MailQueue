@@ -63,8 +63,10 @@ public class PackageTests
         public Task SendAsync(EmailMessage message, string emailType, bool enableNotification, TimeSpan? expires) =>
             Task.CompletedTask;
 
-        public bool IsEmailConfigured() => true;
+        public Task SendAsync(EmailMessage message, string emailType) => Task.CompletedTask;
 
-        public Task<bool> IsEmailAvailableAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
+        public Task SendAsync(EmailMessage message, string emailType, bool enableNotification) => Task.CompletedTask;
+
+        public bool CanSendRequiredEmail() => true;
     }
 }

@@ -2,7 +2,7 @@
 
 [![NuGet](https://img.shields.io/nuget/v/Our.Umbraco.MailQueue?logo=nuget)](https://www.nuget.org/packages/Our.Umbraco.MailQueue)
 [![Downloads](https://img.shields.io/nuget/dt/Our.Umbraco.MailQueue?logo=nuget)](https://www.nuget.org/packages/Our.Umbraco.MailQueue)
-[![Umbraco 19](https://img.shields.io/badge/Umbraco-19-3544B1?logo=umbraco)](https://umbraco.com)
+[![Umbraco 19](https://img.shields.io/badge/Umbraco-17%20LTS-3544B1?logo=umbraco)](https://umbraco.com)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/SteveVaneeckhout/Our.Umbraco.MailQueue/blob/main/LICENSE)
 
 **Your mail server was down for an hour. Nobody lost an email.**
@@ -98,8 +98,11 @@ backoffice, and 403 when you are not an administrator.
 
 ## Good to know
 
-- **Database scopes.** An email that you send inside an Umbraco scope is stored after the scope commits.
-  If the scope is rolled back, the email is not sent.
+- **Database scopes.** An email that you send inside an Umbraco scope is stored as soon as that scope
+  ends, or after 5 seconds. Also when it is rolled back. Umbraco does not hold an email back for that either.
+- **SQLite.** Umbraco's password reset can hang, for 30 seconds or longer, when something else writes to
+  the database at that moment. That happens without this package as well. The email still arrives.
+  SQL Server does not have this problem.
 - **Load balancing.** Every server can send from the shared queue. No two send the same email.
 - **If the queue itself fails**, for example because its tables could not be created, emails are sent
   directly, as without the package.
