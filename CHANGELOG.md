@@ -5,9 +5,9 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [19.0.0] - 2026-12-24
 
-The first release, as 19.0.0 for Umbraco 19 and 17.0.0 for Umbraco 17.
+The first release, for Umbraco 19. Umbraco 17 has the same features in 17.0.0.
 
 ### Added
 
