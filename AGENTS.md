@@ -33,6 +33,10 @@ Umbraco major.
 - **Migrations are never cherry-picked.** Generate them on each line, with that line's `dotnet-ef`.
 - **Release `main` first.** `dotnet add package` takes the highest version, so an older line must never
   be the highest one on NuGet. Publish its GitHub Release with *Set as latest release* unticked.
+- **Check the Umbraco badge at the top of `README.md` before publishing a release.** It must name the
+  Umbraco major that line targets. The README is packed into the NuGet package, and nuget.org and the
+  Umbraco Marketplace show that packed copy, not the one on GitHub: a badge fixed after the release
+  stays wrong there until the next one. TrueCopy 19.0.0 and 19.1.0 shipped with an Umbraco 18 badge.
 
 ## Running it
 
